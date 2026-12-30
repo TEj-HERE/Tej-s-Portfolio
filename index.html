@@ -48,51 +48,72 @@
 
     <main>
       <section class="hero" aria-label="Hero">
-        <canvas id="bg-canvas" class="bg-canvas" aria-hidden="true"></canvas>
-        <div class="bg-vignette" aria-hidden="true"></div>
-        <canvas id="node-canvas" class="node-canvas" aria-hidden="true"></canvas>
+        <div class="hero-pin">
+          <canvas id="bg-canvas" class="bg-canvas" aria-hidden="true"></canvas>
+          <div class="bg-vignette" aria-hidden="true"></div>
+          <div class="hero-depth" aria-hidden="true">
+            <div class="hero-depth-card hero-depth-card-a"></div>
+            <div class="hero-depth-card hero-depth-card-b"></div>
+            <div class="hero-depth-card hero-depth-card-c"></div>
+          </div>
+          <img class="hero-portrait" src="./profile.png" alt="" width="280" height="280" />
 
-        <div class="hero-inner">
-          <div class="hero-content">
-            <p class="hero-kicker reveal">HI, I'M</p>
-            <h1 class="hero-title reveal">Tej Singh</h1>
-            <p class="hero-subtitle reveal">
-              EE Student · Embedded Systems Engineer · Entrepreneur
-            </p>
+          <div class="hero-inner">
+            <div class="hero-content">
+              <p class="hero-kicker reveal">HI, I'M</p>
+              <h1 class="hero-title reveal">Tej Singh</h1>
+              <p class="hero-subtitle reveal">
+                EE Student · Embedded Systems Engineer · Entrepreneur
+              </p>
 
-            <div class="hero-cta reveal">
-              <div class="hero-cta-wrap">
-                <span class="hero-cta-particle" aria-hidden="true"></span>
-                <span class="hero-cta-particle" aria-hidden="true"></span>
-                <span class="hero-cta-particle" aria-hidden="true"></span>
-                <span class="hero-cta-particle" aria-hidden="true"></span>
-                <span class="hero-cta-particle" aria-hidden="true"></span>
-                <span class="hero-cta-particle" aria-hidden="true"></span>
-                <span class="hero-cta-particle" aria-hidden="true"></span>
-                <span class="hero-cta-particle" aria-hidden="true"></span>
-                <a class="btn btn-primary btn-hero-cta" href="#projects" data-scroll="projects">
-                  <span class="btn-glow" aria-hidden="true"></span>
-                  <span class="btn-hero-aurora" aria-hidden="true"></span>
-                  <span class="btn-hero-shimmer" aria-hidden="true"></span>
-                  <span class="btn-hero-shimmer btn-hero-shimmer-2" aria-hidden="true"></span>
-                  <span class="btn-hero-text">View My Work</span>
-                  <svg class="btn-hero-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path
-                      d="M5 12h14m-6-6 6 6-6 6"
-                      stroke="currentColor"
-                      stroke-width="2.2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    />
-                  </svg>
-                </a>
+              <div class="hero-cta reveal">
+                <div class="hero-cta-wrap">
+                  <span class="hero-cta-particle" aria-hidden="true"></span>
+                  <span class="hero-cta-particle" aria-hidden="true"></span>
+                  <span class="hero-cta-particle" aria-hidden="true"></span>
+                  <span class="hero-cta-particle" aria-hidden="true"></span>
+                  <span class="hero-cta-particle" aria-hidden="true"></span>
+                  <span class="hero-cta-particle" aria-hidden="true"></span>
+                  <span class="hero-cta-particle" aria-hidden="true"></span>
+                  <span class="hero-cta-particle" aria-hidden="true"></span>
+                  <a class="btn btn-primary btn-hero-cta" href="#projects" data-scroll="projects">
+                    <span class="btn-glow" aria-hidden="true"></span>
+                    <span class="btn-hero-aurora" aria-hidden="true"></span>
+                    <span class="btn-hero-shimmer" aria-hidden="true"></span>
+                    <span class="btn-hero-shimmer btn-hero-shimmer-2" aria-hidden="true"></span>
+                    <span class="btn-hero-text">View My Work</span>
+                    <svg class="btn-hero-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path
+                        d="M5 12h14m-6-6 6 6-6 6"
+                        stroke="currentColor"
+                        stroke-width="2.2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                  </a>
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-        <div class="scroll-indicator" aria-hidden="true">
-          <span class="scroll-dot"></span>
+          <div class="hero-caption" id="hero-caption" aria-live="polite">
+            <p class="hero-caption-kicker" id="hero-caption-kicker">Arbalest Rocketry</p>
+            <p class="hero-caption-title" id="hero-caption-title">Team Flight Computer</p>
+            <p class="hero-caption-tech" id="hero-caption-tech">IMU · barometer · GPS · telemetry</p>
+            <a
+              class="hero-caption-link"
+              id="hero-caption-link"
+              href="https://www.youtube.com/@tooyoungtolearnall"
+              target="_blank"
+              rel="noopener noreferrer"
+              hidden
+            >Watch more builds</a>
+          </div>
+
+          <div class="scroll-indicator" aria-hidden="true">
+            <span class="scroll-dot"></span>
+          </div>
         </div>
       </section>
 
@@ -109,14 +130,13 @@
                 id="about-intro-video"
                 class="about-video-bg"
                 data-loop-video
-                autoplay
                 muted
                 loop
                 playsinline
-                preload="auto"
+                preload="none"
                 aria-label="Intro video"
               >
-                <source src="./videos/about-portrait.mp4" type="video/mp4" />
+                <source data-src="./videos/about-portrait.mp4" type="video/mp4" />
               </video>
             </div>
 
@@ -241,7 +261,7 @@
 
             <article class="card reveal" data-overlay-card data-project-overlay="ai-desk-robot">
               <div class="card-media" aria-hidden="true">
-                <img src="./images/ai-desk-robot-hero.png" alt="AI Desk Robot prototype: red 3D-printed arm with LED matrix head, servos and wiring, annotated A2 and A3">
+                <img src="./images/ai-desk-robot-hero-cyan.png" alt="AI Desk Robot prototype: red 3D-printed 4-DOF arm with cyan LED matrix head on a desk">
               </div>
               <div class="card-body">
                 <h3>AI Desk Robot</h3>
@@ -318,7 +338,7 @@
 
             <article class="card reveal" data-overlay-card data-project-overlay="battery-packs">
               <div class="card-media card-slideshow" aria-hidden="true">
-                <img src="./images/battery-pack-1.png" class="slide active" alt="2s2p 18650 pack wired to XL6009 DC-DC converter on workbench">
+                <img src="./images/battery-pack-hero.png" class="slide active" alt="2s2p 18650 pack wired to a DC-DC converter and BMS on a workbench">
                 <img src="./images/battery-pack-2.png" class="slide" alt="Soldering 18650 cells and assembling a taped battery pack">
                 <img src="./images/battery-pack-3.png" class="slide" alt="2s2p 18650 pack with blue BMS board and power wiring">
                 <img src="./images/battery-pack-4.png" class="slide" alt="18650 cells and high-power DC-DC step-down module with heatsinks">
@@ -348,7 +368,7 @@
 
             <article class="card reveal" data-overlay-card data-project-overlay="jetech">
               <div class="card-media card-slideshow" aria-hidden="true">
-                <img src="./images/jetech-jetbox.png" class="slide active" alt="JetBox Gen 1 kits at JETech Labs">
+                <img src="./images/jetech-jetbox-hero.jpg" class="slide active" alt="JetBox Gen 1 kits for teaching robotics to kids and teens">
                 <img src="./images/jetech-1.png" class="slide" alt="Building the JetBox robotic arm kit">
                 <img src="./images/jetech-2.png" class="slide" alt="Assembling and packing JetBox kits">
                 <button class="slide-arrow slide-arrow-prev" aria-label="Previous image">&#8249;</button>
@@ -685,13 +705,12 @@
               <video
                 class="footer-video-bg"
                 data-loop-video
-                autoplay
                 muted
                 loop
                 playsinline
-                preload="auto"
+                preload="none"
               >
-                <source src="./videos/footer-showcase.mp4" type="video/mp4" />
+                <source data-src="./videos/footer-showcase.mp4" type="video/mp4" />
               </video>
               <div class="footer-bg-scrim"></div>
             </div>
@@ -743,6 +762,10 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+    <script src="./hero-scene.js"></script>
+    <script src="./scroll-fx.js"></script>
     <script src="./script.js"></script>
   </body>
 </html>

@@ -151,14 +151,12 @@ function setFooterYear() {
 }
 
 function setupLoopVideos() {
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Playback is owned by setupScrollChoreography / IntersectionObserver.
+  // Keep videos paused and unmounted until their card is in view and facing the user.
   document.querySelectorAll("video[data-loop-video]").forEach((v) => {
-    if (reduced) {
-      v.pause();
-      v.removeAttribute("autoplay");
-      return;
-    }
-    v.play().catch(() => {});
+    v.pause();
+    v.removeAttribute("autoplay");
+    v.preload = "none";
   });
 }
 
@@ -1634,6 +1632,14 @@ const PROJECT_OVERLAYS = {
     desc: "Desktop robot that tracks distraction using Python, a YOLO model for phone detection, and OpenCV - with an Arduino Uno coordinating servos and LED matrix feedback.",
     images: [
       {
+        src: "./images/ai-desk-robot-hero-cyan.png",
+        alt: "Red 3D-printed 4-DOF arm with cyan LED matrix head on a desk",
+      },
+      {
+        src: "./images/ai-desk-robot-hero-violet.png",
+        alt: "Red 3D-printed 4-DOF arm with violet LED matrix head",
+      },
+      {
         src: "./images/ai-desk-robot-hero.png",
         alt: "Red 3D-printed arm with LED matrix head, servos and harness wiring, annotated A2 and A3",
       },
@@ -1666,8 +1672,8 @@ const PROJECT_OVERLAYS = {
     desc: "Hands-on experience building safe lithium-ion packs - BMS integration, insulation, mechanical retention, and verified connections - plus DC-DC converters to deliver stable rails for embedded and robotics projects.",
     images: [
       {
-        src: "./images/battery-pack-1.png",
-        alt: "2s2p 18650 pack feeding an XL6009 DC-DC converter module",
+        src: "./images/battery-pack-hero.png",
+        alt: "2s2p 18650 pack feeding a DC-DC converter and BMS module",
       },
       { src: "./images/battery-pack-2.png", alt: "Soldering and assembling 18650 cells into a taped pack" },
       { src: "./images/battery-pack-3.png", alt: "2s2p pack with BMS board and heavy-gauge power wiring" },
@@ -1685,8 +1691,9 @@ const PROJECT_OVERLAYS = {
     title: "JETech Labs",
     desc: "Founded a robotics STEAM education startup - built the full product, curriculum, and subscription model from scratch to deliver hands-on electronics kits to youth learners.",
     images: [
+      { src: "./images/jetech-jetbox-hero.jpg", alt: "JetBox Gen 1 kits for teaching robotics to kids and teens" },
       { src: "./images/jetech-jetbox.png", alt: "JetBox Gen 1 kits at JETech Labs" },
-      { src: "./images/jetech-1.png", alt: "Building the JetBox robotic arm kit" },
+      { src: "./images/jetech-1.png", alt: "Building the 6-DOF robotic arm" },
     ],
     slideshow: false,
     externalSite: {
@@ -1703,7 +1710,9 @@ const PROJECT_OVERLAYS = {
   "6dof-arm": {
     title: "6-DOF Robotic Arm",
     desc: "3D-printed 6-degree-of-freedom robotic arm integrated with OpenCV for real-time computer vision and autonomous object detection and manipulation.",
-    images: null,
+    images: [
+      { src: "./images/jetech-1.png", alt: "Assembling the 6-DOF robotic arm" },
+    ],
     takeaways: [
       "Full mechanical design and 3D printing of articulated arm",
       "OpenCV integration for real-time vision and object manipulation",
@@ -2597,10 +2606,8 @@ function main() {
   setFooterYear();
   setupLoopVideos();
   setYouTubeLink();
-  initThreeBackground();
-  initNodeNetwork();
+  if (typeof window.initHeroCenterpiece === "function") window.initHeroCenterpiece();
   initExperienceAurora();
-  setupCardTilt();
   setupMagneticButtons();
   setupHeroTextParallax();
   setupCustomCursor();
@@ -2608,6 +2615,7 @@ function main() {
   setupCardViewProjectEnhancements();
   setupCardSlideshows();
   initReachGlobe();
+  if (typeof window.setupScrollChoreography === "function") window.setupScrollChoreography();
 }
 
 if (document.readyState === "loading") {

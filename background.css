@@ -1,3 +1,7 @@
 .hero {
   background: #080808;
 }
+
+.node-canvas {
+  display: none !important;
+}
