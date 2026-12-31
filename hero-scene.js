@@ -13,61 +13,65 @@
       src: "./models/arbalest-flight-computer.glb",
       kicker: "Arbalest Rocketry",
       title: "Team Flight Computer",
-      tech: "IMU · barometer · GPS · telemetry",
+      tech: "IMU · Barometer · GPS · Telemetry",
     },
     {
       kind: "photo",
       src: "./images/ai-desk-robot-hero-cutout.png",
       kicker: "AI Desk Robot",
       title: "4-DOF Focus Arm",
-      tech: "YOLO · OpenCV · phone detection",
+      tech: "YOLO · OpenCV · Phone Detection",
     },
     {
       kind: "photo",
       src: "./images/battery-pack-hero-cutout.png",
       kicker: "Power Systems",
       title: "2s2p 18650 Pack",
-      tech: "BMS · protected Li-ion · DC-DC",
+      tech: "BMS · Protected Li-ion · DC-DC",
     },
     {
       kind: "photo",
       src: "./images/jetech-jetbox-hero-cutout.png",
       kicker: "JETech Labs",
-      title: "Robotics for Kids & Teens",
-      tech: "Arduino kits · STEAM curriculum",
+      title: "Robotics Kits for Kids & Teens",
+      tech: "Arduino Kits · STEAM Curriculum",
     },
     {
       kind: "photo",
       src: "./images/gestura-hero-cutout.png",
       kicker: "Gestura",
       title: "Air Gesture Control",
-      tech: "OpenCV hands · <100 ms latency",
+      tech: "OpenCV Hands · Open Sourced Work · <100 ms Latency",
     },
     {
       kind: "pcb",
       src: "./models/personal-flight-computer.glb",
       kicker: "Designed by Tej",
       title: "Personal Flight Computer",
-      tech: "Full board · sensors · power · control",
+      tech: "Full Board, Designed and Built by Me",
     },
     {
       kind: "photo",
       src: "./images/arm-6dof-hero-cutout.png",
       kicker: "6-DOF Arm",
-      title: "Vision-Guided Manipulator",
-      tech: "OpenCV tracking · 3D-printed joints",
+      title: "Vision-Guided Robotic Arm",
+      tech: "OpenCV Tracking · 3D-Printed Joints",
     },
     {
       kind: "end",
       kicker: "More builds",
       title: "Too Young To Learn All",
-      tech: "Arduino · LoRa · radar · PCB guides",
+      tech: "Arduino · LoRa · Radar · PCB Guides",
       href: "https://www.youtube.com/@tooyoungtolearnall",
     },
   ];
 
   function isNarrow() {
     return window.innerWidth < 920;
+  }
+
+  function isCompact() {
+    return window.innerWidth < 1100;
   }
 
   function clamp(v, a, b) {
@@ -79,33 +83,34 @@
     return t * t * (3 - 2 * t);
   }
 
-  function makeEndCard() {
+  function makePortraitCard(image) {
     const canvas = document.createElement("canvas");
-    canvas.width = 1024;
-    canvas.height = 640;
+    canvas.width = 768;
+    canvas.height = 768;
     const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#07110d";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = "rgba(16,185,129,0.55)";
-    ctx.lineWidth = 6;
-    ctx.strokeRect(28, 28, canvas.width - 56, canvas.height - 56);
-    ctx.fillStyle = "#00ff88";
-    ctx.font = "600 28px JetBrains Mono, monospace";
-    ctx.fillText("YOUTUBE CHANNEL", 72, 150);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "800 64px Inter, sans-serif";
-    ctx.fillText("Too Young", 72, 250);
-    ctx.fillText("To Learn All", 72, 330);
-    ctx.fillStyle = "rgba(220,232,226,0.8)";
-    ctx.font = "500 28px JetBrains Mono, monospace";
-    ctx.fillText("More projects, builds, and demos", 72, 430);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(384, 384, 348, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.clip();
+    const side = Math.min(image.width, image.height);
+    const sx = (image.width - side) / 2;
+    const sy = (image.height - side) / 2;
+    ctx.drawImage(image, sx, sy, side, side, 36, 36, 696, 696);
+    ctx.restore();
+    ctx.strokeStyle = "rgba(16,185,129,0.85)";
+    ctx.lineWidth = 16;
+    ctx.beginPath();
+    ctx.arc(384, 384, 348, 0, Math.PI * 2);
+    ctx.stroke();
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
   }
 
-  function orientBoard(object, targetSize) {
-    const box = new THREE.Box3().setFromObject(object);
+  function orientBoard(object, targetSize, fitBox) {
+    const box = fitBox || new THREE.Box3().setFromObject(object);
     const size = box.getSize(new THREE.Vector3());
     const center = box.getCenter(new THREE.Vector3());
     object.position.sub(center);
@@ -126,6 +131,181 @@
     return wrap;
   }
 
+  function solid(color, metal, rough) {
+    return new THREE.MeshStandardMaterial({
+      color,
+      metalness: metal,
+      roughness: rough,
+    });
+  }
+
+  function addBox(group, w, h, d, material, x, y, z) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+    mesh.position.set(x, y, z);
+    group.add(mesh);
+    return mesh;
+  }
+
+  function makeRaspberryPi() {
+    const pi = new THREE.Group();
+    const pcb = solid(0x0c6a30, 0.03, 0.62);
+    const chip = solid(0x1a1d1c, 0.18, 0.42);
+    const metal = solid(0xc5ccd2, 0.72, 0.28);
+    const plastic = solid(0x1c1c1c, 0.08, 0.55);
+    const gold = solid(0xd4b15a, 0.55, 0.32);
+    const white = solid(0xf4f1ea, 0.04, 0.48);
+    addBox(pi, 32, 62, 1.5, pcb, 0, 0, 0);
+    addBox(pi, 10.4, 10.4, 1.3, chip, -2.4, 3.2, 1.35);
+    addBox(pi, 7.6, 7.6, 1.05, chip, 7.2, 11.2, 1.2);
+    addBox(pi, 8.6, 2.8, 1.9, metal, -10.2, -27.6, 1.3);
+    addBox(pi, 7.4, 3.0, 2.1, metal, 1.8, -27.8, 1.4);
+    addBox(pi, 6.4, 2.6, 1.7, plastic, 10.4, -27.6, 1.25);
+    addBox(pi, 3.8, 10.2, 1.5, plastic, -13.2, -9.5, 1.2);
+    addBox(pi, 14.2, 2.8, 2.8, plastic, 0.4, 27.6, 1.7);
+    for (let i = 0; i < 20; i++) {
+      const y = 25.4 - i * 2.5;
+      addBox(pi, 0.85, 0.85, 3.6, gold, -14.1, y, 2.4);
+      addBox(pi, 0.85, 0.85, 3.6, gold, -11.4, y, 2.4);
+    }
+    const mark = document.createElement("canvas");
+    mark.width = 128;
+    mark.height = 128;
+    const ctx = mark.getContext("2d");
+    ctx.fillStyle = "#c51a4a";
+    ctx.beginPath();
+    ctx.ellipse(64, 78, 28, 34, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#3f9a45";
+    ctx.beginPath();
+    ctx.ellipse(46, 40, 12, 16, -0.5, 0, Math.PI * 2);
+    ctx.ellipse(82, 40, 12, 16, 0.5, 0, Math.PI * 2);
+    ctx.fill();
+    const logo = new THREE.Mesh(
+      new THREE.PlaneGeometry(7.2, 7.2),
+      new THREE.MeshBasicMaterial({
+        map: new THREE.CanvasTexture(mark),
+        transparent: true,
+        toneMapped: false,
+      })
+    );
+    logo.scale.setScalar(1.35);
+    logo.position.set(7.4, -10.2, 0.8);
+    pi.add(logo);
+    addBox(pi, 5.2, 1.3, 0.22, white, -5.2, -17.2, 0.82);
+    pi.userData.kind = "pi";
+    return pi;
+  }
+
+  function addCan(group, radius, height, material, x, y) {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, 14), material);
+    mesh.rotation.x = Math.PI / 2;
+    mesh.position.set(x, y, height * 0.5 + 0.08);
+    group.add(mesh);
+    return mesh;
+  }
+
+  function addHeader(group, x, y, pins, alongY, plastic, gold) {
+    const pitch = 2.54;
+    const span = (pins - 1) * pitch;
+    addBox(group, alongY ? 2.6 : span + 2.4, alongY ? span + 2.4 : 2.6, 2.4, plastic, x, y, 1.3);
+    for (let i = 0; i < pins; i++) {
+      const ox = alongY ? 0 : -span / 2 + i * pitch;
+      const oy = alongY ? -span / 2 + i * pitch : 0;
+      addBox(group, 0.64, 0.64, 4.2, gold, x + ox, y + oy, 2.4);
+    }
+  }
+
+  function dressPersonalBoard(root) {
+    const pad = solid(0xd7b15c, 0.62, 0.3);
+    const body = solid(0x1c2124, 0.16, 0.42);
+    const ceramic = solid(0xc4b48a, 0.08, 0.5);
+    const copper = solid(0xb87333, 0.45, 0.38);
+    const silver = solid(0xd5dbe0, 0.55, 0.32);
+    const white = solid(0xe7e2d6, 0.06, 0.48);
+    const plastic = solid(0x17191b, 0.08, 0.55);
+    const gold = solid(0xd4b15a, 0.62, 0.3);
+    const blue = solid(0x1d4f8c, 0.12, 0.46);
+    const can = solid(0x2c3338, 0.35, 0.4);
+
+    const sites = [
+      [116, 43.5], [123, 43.5], [130, 43.5], [137.2, 46.2],
+      [110, 108], [118, 108], [126, 108],
+      [114, 96], [114, 88], [114, 78],
+      [107.2, 58], [107.2, 66], [107.4, 74], [107.2, 90],
+    ];
+    sites.forEach(([x, y], i) => {
+      addBox(root, 2.1, 1.05, 0.18, pad, x - 1.45, y, 0.12);
+      addBox(root, 2.1, 1.05, 0.18, pad, x + 1.45, y, 0.12);
+      addBox(root, 2.3, 1.15, 0.55, i % 2 ? ceramic : body, x, y, 0.46);
+      addBox(root, 0.34, 4.2, 0.07, copper, x, y + 2.8, 0.06);
+    });
+
+    // Right half of the CAD export is mostly bare pads. Populate those slots.
+    addBox(root, 13.2, 13.2, 1.5, white, 148.2, 109.2, 0.95);
+    addBox(root, 8.4, 8.4, 0.7, ceramic, 148.2, 109.2, 1.9);
+    addBox(root, 15.4, 11.2, 1.7, blue, 147.6, 93.4, 1.05);
+    addBox(root, 4.6, 3.2, 0.8, silver, 147.6, 93.4, 2.15);
+    addBox(root, 5.2, 5.2, 1.15, body, 141.6, 79.4, 0.72);
+    addBox(root, 3.4, 3.4, 0.95, body, 150.6, 78.6, 0.62);
+    addBox(root, 6.4, 4.4, 1.35, body, 142.4, 68.2, 0.82);
+    addBox(root, 4.8, 3.2, 1.5, ceramic, 151.2, 67.4, 0.9);
+    addBox(root, 7.2, 7.2, 1.2, body, 147.2, 56.6, 0.75);
+    addCan(root, 1.7, 3.6, can, 141.2, 104.2);
+    addCan(root, 1.7, 3.6, can, 153.4, 102.6);
+    addCan(root, 1.45, 3.1, can, 153.2, 86.4);
+    addHeader(root, 141.4, 48.6, 6, false, plastic, gold);
+    addHeader(root, 152.6, 48.8, 4, true, plastic, gold);
+    addBox(root, 8.6, 5.4, 4.6, plastic, 148.4, 40.6, 2.4);
+    addBox(root, 6.4, 1.3, 1.6, gold, 148.4, 38.2, 2.2);
+
+    const passives = [
+      [139.6, 73.2], [144.8, 73.4], [150.2, 72.8], [154.2, 73.6],
+      [139.8, 62.4], [144.6, 61.8], [149.4, 62.6], [154.0, 61.4],
+      [140.2, 52.6], [145.4, 53.2], [150.6, 52.4],
+      [139.4, 86.2], [144.2, 85.4], [153.6, 84.8],
+      [140.6, 114.4], [146.2, 116.2], [152.8, 115.4],
+      [108.4, 50.2], [108.6, 102.4], [136.8, 110.6],
+      [137.4, 98.6], [137.6, 90.4], [137.2, 82.2], [137.4, 74.6],
+      [137.6, 58.4], [142.8, 44.2], [150.2, 44.8], [154.4, 44.2],
+      [141.8, 36.4], [152.6, 35.8], [146.4, 34.2],
+      [108.2, 42.6], [108.4, 84.2], [108.6, 114.2],
+      [106.4, 46.5], [106.2, 54.5], [106.4, 62.5], [106.2, 70.5], [106.4, 78.5],
+      [106.2, 86.5], [106.4, 94.5], [106.2, 106.5], [106.6, 112.5],
+      [138.8, 66.4], [139.2, 70.2], [154.6, 54.6], [154.8, 58.8],
+      [145.6, 80.2], [150.8, 81.4], [143.2, 96.6], [151.6, 97.2],
+    ];
+    addBox(root, 4.6, 8.4, 1.15, body, 107.4, 64.5, 0.72);
+    addBox(root, 4.2, 6.6, 1.05, blue, 107.2, 98.4, 0.66);
+    addCan(root, 1.35, 2.8, can, 154.4, 64.8);
+    addHeader(root, 154.2, 74.5, 5, true, plastic, gold);
+    addBox(root, 8.8, 6.2, 1.25, body, 141.8, 88.4, 0.78);
+    addBox(root, 6.6, 4.8, 1.1, blue, 152.4, 88.8, 0.7);
+    addBox(root, 5.4, 5.4, 1.05, body, 141.4, 114.2, 0.68);
+    passives.forEach(([x, y], i) => {
+      addBox(root, 1.7, 0.9, 0.16, pad, x - 1.15, y, 0.12);
+      addBox(root, 1.7, 0.9, 0.16, pad, x + 1.15, y, 0.12);
+      addBox(root, 2.05, 1.05, 0.62, i % 3 === 0 ? ceramic : body, x, y, 0.48);
+    });
+
+    const pi = makeRaspberryPi();
+    pi.scale.setScalar(0.72);
+    pi.position.set(122.4, 70.5, 9.2);
+    root.add(pi);
+    [[-8, -17], [8, -17], [-8, 17], [8, 17]].forEach(([x, y]) => {
+      addBox(root, 1.6, 1.6, 7.4, solid(0xd8dde2, 0.7, 0.3), 122.4 + x, 70.5 + y, 4.2);
+    });
+  }
+
+  const TEAM_CALLOUTS = [
+    { text: "GPS Module", x: 47.2, y: 23.6, z: 3.2, side: -1, dy: 36, narrow: true, narrowDy: 54 },
+    { text: "STM32 MCU", x: 42.4, y: 46.8, z: 3.4, side: -1, dy: 18, narrow: true, narrowDy: 8 },
+    { text: "IMU", x: 30.6, y: 38.8, z: 2.6, side: -1, dy: -42, narrow: false },
+    { text: "Barometer", x: 33.8, y: 56.4, z: 2.4, side: -1, dy: -8, narrow: false },
+    { text: "SPI Header", x: 38.8, y: 83.4, z: 6.4, side: 1, dy: -22, narrow: true, narrowDy: -28 },
+    { text: "12V Input", x: 63.6, y: 48.8, z: 5.6, side: 1, dy: 14, narrow: true, narrowDy: 18 },
+    { text: "Screw Terminal", x: 64.0, y: 70.8, z: 5.0, side: 1, dy: -8, narrow: false },
+  ];
+
   function makeLayer(texture) {
     const image = texture.image || {};
     const aspect = (image.width || 3) / (image.height || 4);
@@ -143,7 +323,6 @@
       })
     );
     mesh.rotation.x = -Math.PI / 2;
-    mesh.rotation.z = Math.PI / 2;
     return mesh;
   }
 
@@ -199,11 +378,12 @@
     scene.fog = new THREE.FogExp2(0x05070a, 0.028);
 
     const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 80);
-    camera.position.set(0, 0.35, 8.4);
+    camera.position.set(0, 4.4, 7.4);
 
-    scene.add(new THREE.HemisphereLight(0xe7f6ec, 0x102018, 1.15));
-    const key = new THREE.DirectionalLight(0xffffff, 2.15);
-    key.position.set(2.4, 7.2, 6.4);
+    scene.add(new THREE.HemisphereLight(0xf2fff6, 0x2f6a45, 1.55));
+    scene.add(new THREE.AmbientLight(0xd7f5e4, 0.42));
+    const key = new THREE.DirectionalLight(0xffffff, 1.85);
+    key.position.set(1.2, 8.4, 4.2);
     scene.add(key);
     const fill = new THREE.PointLight(0x10b981, 1.2, 26, 1.5);
     fill.position.set(-3.2, 1.4, 4.2);
@@ -211,32 +391,35 @@
     const rim = new THREE.PointLight(0x38bdf8, 0.7, 22, 1.7);
     rim.position.set(4.2, -1.2, 3.2);
     scene.add(rim);
+    const underside = new THREE.DirectionalLight(0xb7ffd4, 0.72);
+    underside.position.set(0.4, -5.2, 2.6);
+    scene.add(underside);
 
     const stage = new THREE.Group();
     scene.add(stage);
 
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: 0x10b981,
-      transparent: true,
-      opacity: 0.38,
-    });
-    const ringMatB = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
-      transparent: true,
-      opacity: 0.24,
-    });
-    const rings = [];
-    [
-      { r: 2.55, tube: 0.018, mat: ringMat, rx: Math.PI / 2.35, ry: 0.12 },
-      { r: 2.95, tube: 0.013, mat: ringMatB, rx: Math.PI / 2.05, ry: -0.28 },
-      { r: 3.32, tube: 0.011, mat: ringMat, rx: Math.PI / 2.55, ry: 0.48 },
-    ].forEach((spec) => {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(spec.r, spec.tube, 8, 72), spec.mat);
-      ring.rotation.x = spec.rx;
-      ring.rotation.y = spec.ry;
-      stage.add(ring);
-      rings.push(ring);
-    });
+    const starCount = 160;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      starPos[i * 3] = (Math.random() - 0.5) * 26;
+      starPos[i * 3 + 1] = (Math.random() - 0.5) * 16;
+      starPos[i * 3 + 2] = -4 - Math.random() * 6;
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+    const stars = new THREE.Points(
+      starGeo,
+      new THREE.PointsMaterial({
+        color: 0xd8ffe9,
+        size: 0.07,
+        transparent: true,
+        opacity: 0.62,
+        depthWrite: false,
+        sizeAttenuation: true,
+        fog: false,
+      })
+    );
+    scene.add(stars);
 
     const items = BEATS.map(() => {
       const slot = new THREE.Group();
@@ -253,7 +436,68 @@
     const heroContent = document.querySelector(".hero-content");
     const portrait = document.querySelector(".hero-portrait");
     const depth = document.querySelector(".hero-depth");
+    const calloutRoot = document.getElementById("hero-callouts");
+    const calloutLines = document.getElementById("hero-callout-lines");
     let activeBeat = -1;
+    let layerCaptionOn = false;
+    const calloutNodes = [];
+    const calloutPoint = new THREE.Vector3();
+
+    if (calloutRoot && calloutLines) {
+      TEAM_CALLOUTS.forEach((callout) => {
+        const label = document.createElement("span");
+        label.className = "hero-callout " + (callout.side < 0 ? "is-left" : "is-right") + (callout.narrow ? "" : " is-extra");
+        label.textContent = callout.text;
+        calloutRoot.appendChild(label);
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        dot.setAttribute("r", "2.4");
+        calloutLines.appendChild(line);
+        calloutLines.appendChild(dot);
+        calloutNodes.push({ callout, label, line, dot, anchor: null });
+      });
+    }
+
+    function updateCallouts(opacity) {
+      if (!calloutRoot) return;
+      calloutRoot.style.opacity = String(opacity);
+      if (opacity < 0.02) return;
+      const rect = canvas.getBoundingClientRect();
+      const pin = calloutRoot.getBoundingClientRect();
+      calloutLines.setAttribute("viewBox", "0 0 " + pin.width + " " + pin.height);
+      const narrow = isNarrow();
+      const reach = narrow ? 58 : 156;
+      calloutNodes.forEach((node) => {
+        if (!node.anchor) return;
+        node.anchor.getWorldPosition(calloutPoint);
+        calloutPoint.project(camera);
+        const x = (calloutPoint.x * 0.5 + 0.5) * rect.width + (rect.left - pin.left);
+        const y = (-calloutPoint.y * 0.5 + 0.5) * rect.height + (rect.top - pin.top);
+        const side = narrow && node.callout.narrowSide ? node.callout.narrowSide : node.callout.side;
+        const dy = narrow && node.callout.narrowDy != null ? node.callout.narrowDy : node.callout.dy;
+        node.label.classList.toggle("is-left", side < 0);
+        node.label.classList.toggle("is-right", side > 0);
+        let labelX = x + side * reach;
+        let labelY = y + dy;
+        const labelW = node.label.offsetWidth || 72;
+        const labelH = node.label.offsetHeight || 18;
+        if (side < 0) labelX = Math.max(labelX, labelW + 8);
+        else labelX = Math.min(labelX, pin.width - labelW - 8);
+        labelY = Math.min(pin.height - labelH, Math.max(labelH, labelY));
+        node.label.style.left = labelX + "px";
+        node.label.style.top = labelY + "px";
+        node.line.setAttribute("x1", String(x));
+        node.line.setAttribute("y1", String(y));
+        node.line.setAttribute("x2", String(labelX));
+        node.line.setAttribute("y2", String(labelY));
+        node.dot.setAttribute("cx", String(x));
+        node.dot.setAttribute("cy", String(y));
+        const onScreen = calloutPoint.z < 1 && x > -20 && x < pin.width + 20;
+        node.label.style.visibility = onScreen ? "visible" : "hidden";
+        node.line.style.visibility = node.label.style.visibility;
+        node.dot.style.visibility = node.label.style.visibility;
+      });
+    }
 
     function setCaption(index) {
       const beat = BEATS[index];
@@ -303,7 +547,7 @@
       return new Ctor(bin.buffer, bin.byteOffset + byteOffset, count);
     }
 
-    function loadGlb(url) {
+    function loadGlb(url, finish) {
       return fetch(url)
         .then((res) => {
           if (!res.ok) throw new Error("GLB " + res.status);
@@ -322,30 +566,40 @@
               const geometry = new THREE.BufferGeometry();
               const pos = readAccessor(json, bin, prim.attributes.POSITION);
               geometry.setAttribute("position", new THREE.BufferAttribute(pos.slice(), 3));
+              if (prim.indices != null) {
+                const idx = readAccessor(json, bin, prim.indices);
+                geometry.setIndex(new THREE.BufferAttribute(idx.slice(), 1));
+              }
               if (prim.attributes.NORMAL != null) {
                 const nrm = readAccessor(json, bin, prim.attributes.NORMAL);
                 geometry.setAttribute("normal", new THREE.BufferAttribute(nrm.slice(), 3));
               } else {
                 geometry.computeVertexNormals();
               }
-              if (prim.indices != null) {
-                const idx = readAccessor(json, bin, prim.indices);
-                geometry.setIndex(new THREE.BufferAttribute(idx.slice(), 1));
-              }
               const matDef = (json.materials && json.materials[prim.material]) || {};
               const pbr = matDef.pbrMetallicRoughness || {};
               const color = pbr.baseColorFactor || [0.6, 0.6, 0.6, 1];
               const isSoldermask =
                 color[0] < 0.05 && color[1] > 0.12 && color[1] < 0.28 && color[2] < 0.08;
+              if (isSoldermask) {
+                const flat = geometry.index ? geometry.toNonIndexed() : geometry.clone();
+                flat.computeVertexNormals();
+                geometry.copy(flat);
+              }
+              const matte = finish === "matte";
+              const vivid = finish === "vivid";
               const material = new THREE.MeshStandardMaterial({
                 color: new THREE.Color().setRGB(
-                  isSoldermask ? 0.08 : color[0],
-                  isSoldermask ? 0.42 : color[1],
-                  isSoldermask ? 0.16 : color[2],
+                  isSoldermask ? (vivid ? 0.12 : 0.09) : color[0],
+                  isSoldermask ? (vivid ? 0.52 : matte ? 0.42 : 0.48) : color[1],
+                  isSoldermask ? (vivid ? 0.2 : 0.16) : color[2],
                   THREE.SRGBColorSpace
                 ),
-                metalness: isSoldermask ? 0.08 : pbr.metallicFactor == null ? 0.18 : pbr.metallicFactor,
-                roughness: isSoldermask ? 0.3 : pbr.roughnessFactor == null ? 0.48 : pbr.roughnessFactor,
+                metalness: isSoldermask ? (matte ? 0.02 : 0.05) : pbr.metallicFactor == null ? 0.18 : pbr.metallicFactor,
+                roughness: isSoldermask ? (matte ? 0.9 : vivid ? 0.5 : 0.34) : pbr.roughnessFactor == null ? 0.48 : pbr.roughnessFactor,
+                emissive: new THREE.Color(isSoldermask ? (matte ? 0x0d4a24 : 0x146b32) : 0x000000),
+                emissiveIntensity: isSoldermask ? (matte ? 0.05 : vivid ? 0.28 : 0.42) : 0,
+                side: isSoldermask ? THREE.DoubleSide : THREE.FrontSide,
               });
               root.add(new THREE.Mesh(geometry, material));
             });
@@ -379,9 +633,19 @@
     BEATS.forEach((beat, index) => {
       const slot = items[index];
       if (beat.kind === "pcb") {
-        loadGlb(beat.src)
+        loadGlb(beat.src, index === 0 ? "matte" : "vivid")
           .then((gltf) => {
-            const board = orientBoard(gltf.scene, isNarrow() ? 3.05 : 3.85);
+            const fit = new THREE.Box3().setFromObject(gltf.scene);
+            if (index !== 0) dressPersonalBoard(gltf.scene);
+            if (index === 0) {
+              TEAM_CALLOUTS.forEach((callout, calloutIndex) => {
+                const anchor = new THREE.Object3D();
+                anchor.position.set(callout.x, callout.y, callout.z);
+                gltf.scene.add(anchor);
+                if (calloutNodes[calloutIndex]) calloutNodes[calloutIndex].anchor = anchor;
+              });
+            }
+            const board = orientBoard(gltf.scene, isNarrow() ? 3.05 : 3.85, fit);
             if (index === 0) {
               board.visible = true;
               board.position.y = 0.06;
@@ -406,15 +670,21 @@
       } else if (beat.kind === "photo") {
         loadTexture(beat.src)
           .then((tex) => {
-            slot.add(makePhotoCard(tex, isNarrow() ? 3.0 : 4.2, isNarrow() ? 3.3 : 4.05));
+            slot.add(makePhotoCard(tex, isNarrow() ? 2.35 : 4.2, isNarrow() ? 3.3 : 4.05));
             slot.userData.ready = true;
           })
           .catch(() => {
             slot.userData.ready = false;
           });
       } else {
-        slot.add(makePhotoCard(makeEndCard(), isNarrow() ? 2.8 : 3.8, isNarrow() ? 2.1 : 2.5));
-        slot.userData.ready = true;
+        loadTexture("./profile.png")
+          .then((tex) => {
+            slot.add(makePhotoCard(makePortraitCard(tex.image), isNarrow() ? 2.5 : 3.15, isNarrow() ? 2.5 : 3.15));
+            slot.userData.ready = true;
+          })
+          .catch(() => {
+            slot.userData.ready = false;
+          });
       }
     });
 
@@ -431,7 +701,6 @@
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      camera.position.z = isNarrow() ? 9.1 : 8.7;
     }
     resize();
     window.addEventListener("resize", resize, { passive: true });
@@ -449,13 +718,19 @@
       if (!running) return;
       const t = clock.getElapsedTime();
       const narrow = isNarrow();
+      const compact = isCompact();
       const targetP = clamp(heroScroll.p || 0, 0, 1);
       pSmooth += (targetP - pSmooth) * 0.34;
       const p = pSmooth;
-      const layerSpan = 0.12;
+      const layerSpan = 0.15;
+      const showcaseSpan = narrow ? 0.07 : 0.09;
+      const assembleSpan = 0.05;
+      const storyStart = layerSpan + showcaseSpan + assembleSpan;
       const layerPhase = clamp(p / layerSpan, 0, 1);
-      const storyP = p <= layerSpan ? 0 : (p - layerSpan) / (1 - layerSpan);
-      const introHold = narrow ? 0.035 : layerSpan;
+      const showT = clamp((p - layerSpan) / showcaseSpan, 0, 1);
+      const showArc = p > layerSpan && p < storyStart ? Math.sin(showT * Math.PI) : 0;
+      const storyP = p <= storyStart ? 0 : (p - storyStart) / (1 - storyStart);
+      const introHold = narrow ? 0.04 : layerSpan;
       const intro = p < introHold ? 1 : 1 - smoothstep(introHold, introHold + (narrow ? 0.05 : 0.05), p);
       const exit = smoothstep(0.985, 1, p);
       const beat = storyP * (BEATS.length - 1);
@@ -464,23 +739,29 @@
       pointerSmooth.x += (pointer.x - pointerSmooth.x) * 0.06;
       pointerSmooth.y += (pointer.y - pointerSmooth.y) * 0.06;
 
-      if (p < layerSpan) {
+      if (p < storyStart) {
         const layerCaption =
-          layerPhase < 0.22
-            ? { kicker: "Arbalest Rocketry", title: "Team Flight Computer", tech: "IMU · barometer · GPS · telemetry" }
-            : layerPhase < 0.52
-              ? { kicker: "Arbalest Rocketry", title: "Signal Layers", tech: "Top and bottom traces · pads · silkscreen" }
-              : { kicker: "Arbalest Rocketry", title: "Ground Plane", tech: "Inner GND · copper pour · stitching vias" };
+          p >= layerSpan + showcaseSpan
+            ? { kicker: "Arbalest Rocketry", title: "Team Flight Computer", tech: "IMU · Barometer · GPS · Telemetry" }
+            : p >= layerSpan
+              ? { kicker: "Arbalest Rocketry", title: "Layer Stack", tech: "Finished Board · Traces · Ground Plane" }
+            : layerPhase < 0.22
+              ? { kicker: "Arbalest Rocketry", title: "Team Flight Computer", tech: "IMU · Barometer · GPS · Telemetry" }
+              : layerPhase < 0.52
+                ? { kicker: "Arbalest Rocketry", title: "Signal Layers", tech: "Top and Bottom Traces · Pads · Silkscreen" }
+                : { kicker: "Arbalest Rocketry", title: "Ground Plane", tech: "Inner GND · Copper Pour · Stitching Vias" };
         if (kickerEl) kickerEl.textContent = layerCaption.kicker;
         if (titleEl) titleEl.textContent = layerCaption.title;
         if (techEl) techEl.textContent = layerCaption.tech;
         if (linkEl) linkEl.hidden = true;
         activeBeat = 0;
-      } else if (nearest !== activeBeat) {
+        layerCaptionOn = true;
+      } else if (layerCaptionOn || nearest !== activeBeat) {
+        layerCaptionOn = false;
         activeBeat = nearest;
         setCaption(activeBeat);
       }
-      if (caption) caption.classList.toggle("is-on", exit < 0.85);
+      if (caption) caption.classList.toggle("is-on", true);
 
       if (heroContent) {
         heroContent.style.opacity = String(intro);
@@ -488,64 +769,112 @@
         heroContent.style.transform = `translateY(${(1 - intro) * -18}px)`;
       }
       if (portrait) {
-        const onEnd = beat > BEATS.length - 1.45 && exit < 0.9;
-        portrait.style.opacity = onEnd ? "1" : "0";
-        portrait.classList.toggle("is-end", onEnd);
+        portrait.style.opacity = "0";
+        portrait.classList.remove("is-end");
       }
       if (depth) depth.style.opacity = String(0.35 + intro * 0.65);
 
-      const mouseAmt = narrow ? 0.1 : 0.22;
+      const mouseAmt = narrow ? 0.08 : 0.16;
       stage.rotation.y = pointerSmooth.x * mouseAmt;
-      stage.rotation.x = -pointerSmooth.y * mouseAmt * 0.7;
-      const layerLift = p < layerSpan ? smoothstep(0.0, 0.7, layerPhase) : 1 - smoothstep(layerSpan, layerSpan + 0.05, p);
-      stage.position.y = (narrow ? -0.55 : 0.42) + layerLift * (narrow ? 0.34 : 0.28);
-      camera.position.y = 0.35 + layerLift * (narrow ? 0.58 : 0.62);
+      stage.rotation.x = -pointerSmooth.y * mouseAmt * 0.45;
+      const layerLift = p < layerSpan ? smoothstep(0.0, 0.96, layerPhase) : p < storyStart ? 1 : 1 - smoothstep(storyStart, storyStart + 0.045, p);
+      const pcbView = 1 - smoothstep(storyStart, storyStart + 0.08, p);
+      stage.position.y = (narrow ? -0.22 + (1 - intro) * 0.28 : 0.32) + layerLift * (narrow ? 0.08 : 0.02) + showArc * 0.08;
+      const camY = (narrow ? 3.7 : 4.85) + layerLift * (narrow ? 0.18 : 0.22) - (1 - pcbView) * (narrow ? 0.12 : 0.18) + showArc * 0.12;
+      const camZ = (narrow ? 8.4 : 7.45) + layerLift * (narrow ? 0.35 : 0.7) - showArc * (narrow ? 0.2 : 0.42);
+      camera.position.set(pointerSmooth.x * 0.12, camY, camZ);
+      camera.lookAt(narrow ? 0 : intro * 0.18, stage.position.y + (narrow ? intro * 1.02 - 0.08 : -0.08), 0);
 
       items.forEach((slot, i) => {
         const d = beat - i;
         const ad = Math.abs(d);
-        const show = ad < 1.25 && slot.userData.ready;
+        const upcoming = d < -0.04;
+        const layerLock = p < storyStart && upcoming;
+        const ahead = clamp(-d, 0, 1.2);
+        const fadeIn = upcoming ? 1 - smoothstep(1.02, 1.32, ad) : 1;
+        const fadeOut = upcoming ? 1 : 1 - smoothstep(0.38, 0.88, ad);
+        const fade = fadeIn * fadeOut;
+        const show = !layerLock && fade > 0.02 && slot.userData.ready;
         slot.visible = show;
         if (!show) return;
 
         const focus = 1 - clamp(ad, 0, 1);
-        const side = d < 0 ? 1 : -1;
-        const introShift = i === 0 ? intro * (narrow ? 0.05 : 1.28) : 0;
-        const x = introShift + d * (narrow ? 0.35 : 2.35) + side * (1 - focus) * 0.4;
-        const y = (narrow ? -0.05 : 0.28) + Math.sin(t * 0.8 + i) * 0.05 * focus - d * 0.18;
-        const z = -ad * (narrow ? 1.6 : 2.5) + focus * 0.35;
-        const scale = (slot.userData.baseScale || 1) * (0.62 + focus * 0.5) * (i === 0 ? 1 + intro * 0.08 : 1);
+        const introShift = i === 0 ? intro * (narrow ? 0.02 : 1.42) : 0;
+        const spread = compact ? 1.7 + (3.15 - 1.7) * (1 - clamp(-d, 0, 1)) : 3.55;
+        const x = introShift + d * spread;
+        const endStill = i === BEATS.length - 1 && beat > BEATS.length - 1.35;
+        const bob = endStill ? 0 : Math.sin(t * 0.8 + i) * 0.04 * focus;
+        const y = (narrow ? 0.08 : 0.16) + bob - d * (compact ? 0.03 : 0.05) - (compact ? ahead * 0.62 : 0);
+        const z = -ad * (compact ? 1.05 : 0.85) + focus * 0.18;
+        const scale = (slot.userData.baseScale || 1) * (0.9 + focus * 0.12) * (i === 0 ? 1 + intro * 0.06 : 1);
+        slot.userData.fade = fade;
 
         slot.position.set(x, y, z);
         slot.scale.setScalar(scale);
-        slot.rotation.y = d * -0.55 + Math.sin(t * 0.35 + i) * 0.04 * focus;
-        const peelTilt = i === 0 && p < layerSpan ? smoothstep(0.02, 0.7, layerPhase) * 0.18 : 0;
-        const openTilt = i === 0 ? 0.34 + peelTilt : 0.42;
-        slot.rotation.x = openTilt + (1 - focus) * 0.18 + Math.sin(t * 0.4) * 0.03 * focus;
-        slot.rotation.z = d * 0.08;
+        slot.rotation.y = d * (compact ? -0.28 : -0.42) + (endStill ? 0 : Math.sin(t * 0.35 + i) * 0.04 * focus) + (i === 0 ? showArc * (narrow ? 0.2 : 0.46) : 0);
+        if (i === 0) slot.position.y += showArc * 0.1;
+        const peelTilt = i === 0 && p < storyStart ? smoothstep(0.02, 0.96, Math.max(layerPhase, showArc)) * 0.1 : 0;
+        const boardTilt = 0.08 + peelTilt;
+        const cardTilt = -Math.atan2(camera.position.y - slot.position.y, camera.position.z) * 0.92;
+        const openTilt = i === 0 || BEATS[i].kind === "pcb" ? boardTilt : cardTilt;
+        slot.rotation.x = openTilt + (1 - focus) * 0.08 + (endStill ? 0 : Math.sin(t * 0.4) * 0.02 * focus);
+        if (i === 5) slot.position.y += narrow ? 0.18 : 0.38;
+        slot.rotation.z = d * 0.04;
       });
 
       if (layerState.gnd && layerState.traces) {
-        const tracesIn = smoothstep(0.0, 0.18, layerPhase);
-        const gndIn = smoothstep(0.28, 0.64, layerPhase);
+        const tracesIn = smoothstep(0.0, 0.24, layerPhase);
+        const gndIn = smoothstep(0.22, 0.98, layerPhase);
         layerState.traces.visible = tracesIn > 0.02;
         layerState.traces.material.opacity = tracesIn;
-        layerState.traces.position.y = -0.12 - tracesIn * 0.06;
-        layerState.gnd.visible = gndIn > 0.02;
-        layerState.gnd.material.opacity = gndIn;
-        layerState.gnd.position.y = -0.28 - gndIn * 0.62;
+        const assemble = p <= layerSpan + showcaseSpan ? 0 : smoothstep(layerSpan + showcaseSpan, storyStart, p);
+        const open = 1 - assemble;
+        layerState.traces.visible = tracesIn > 0.02 && open > 0.02;
+        layerState.traces.material.opacity = tracesIn * open;
+        layerState.traces.position.y = -0.12 - tracesIn * 0.06 * open - showArc * 0.08;
+        layerState.gnd.visible = gndIn > 0.02 && open > 0.02;
+        layerState.gnd.material.opacity = gndIn * open;
+        layerState.gnd.position.y = (-0.28 - gndIn * 0.62 - showArc * 0.28) * open - 0.02;
         if (layerState.board) {
           layerState.board.visible = true;
-          layerState.board.position.y = 0.06 + tracesIn * 0.78 + gndIn * 0.55;
+          layerState.board.position.y = 0.06 + (tracesIn * 0.78 + gndIn * 0.55 + showArc * 0.22) * open;
         }
       }
 
-      rings.forEach((ring, i) => {
-        ring.rotation.z = t * (0.1 + i * 0.04) * (i % 2 ? -1 : 1);
-        ring.scale.setScalar(narrow ? 0.78 : 1.08);
+      items.forEach((slot) => {
+        if (!slot.visible) return;
+        const fade = slot.userData.fade == null ? 1 : slot.userData.fade;
+        slot.traverse((obj) => {
+          if (!obj.isMesh || !obj.material) return;
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach((mat) => {
+            if (mat.userData.fadeBase == null) {
+              mat.userData.fadeBase = mat.opacity == null ? 1 : mat.opacity;
+            }
+            const layerAnim = obj === layerState.gnd || obj === layerState.traces;
+            const base = layerAnim ? mat.opacity : mat.userData.fadeBase;
+            const cutout = (mat.alphaTest || 0) > 0 || base < 0.999;
+            if (!layerAnim && !cutout && fade >= 0.995) {
+              mat.transparent = false;
+              mat.opacity = 1;
+              mat.depthWrite = true;
+            } else {
+              mat.transparent = true;
+              mat.opacity = base * fade;
+              mat.depthWrite = fade > 0.45;
+            }
+          });
+        });
       });
+
       fill.intensity = 1.1 + Math.sin(t * 1.1) * 0.14;
-      canvas.style.opacity = String(1 - exit * 0.85);
+      stars.position.y = ((t * 0.12) % 3) - 1.5;
+      stars.position.x = Math.sin(t * 0.05) * 0.25;
+      const calloutIn = smoothstep(storyStart - 0.038, storyStart - 0.016, p);
+      const calloutOut = 1 - smoothstep(storyStart - 0.006, storyStart + 0.018, p);
+      const boardFade = items[0].userData.fade == null ? 1 : items[0].userData.fade;
+      updateCallouts(layerState.board ? calloutIn * calloutOut * boardFade : 0);
+      canvas.style.opacity = "1";
       renderer.render(scene, camera);
       raf = requestAnimationFrame(tick);
     }
