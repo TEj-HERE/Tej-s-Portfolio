@@ -844,14 +844,21 @@ img {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
+  align-items: stretch;
   gap: var(--cards-gap);
 }
 .cards-grid .card-stage {
+  display: flex;
   flex: 0 0 calc((100% - 2 * var(--cards-gap)) / 3);
   max-width: calc((100% - 2 * var(--cards-gap)) / 3);
   min-width: 0;
 }
+.cards-grid > .card {
+  flex: 0 0 calc((100% - 2 * var(--cards-gap)) / 3);
+}
 .cards-grid .card {
+  display: flex;
+  flex-direction: column;
   width: 100%;
   max-width: none;
   min-width: 0;
@@ -909,8 +916,14 @@ img {
   display: block;
 }
 /* AI Desk Robot: bias crop upward so the arm / annotations sit higher in the card */
-.card[data-project-overlay="ai-desk-robot"] .card-media > img:only-child {
+.card[data-project-overlay="ai-desk-robot"] .card-media > img {
   object-position: center 22%;
+}
+.card[data-project-overlay="ai-desk-robot"] .card-media > img[src*="violet"] {
+  object-position: center 8%;
+}
+.card[data-project-overlay="ai-desk-robot"] .card-media > img[src*="prototype-1"] {
+  object-position: center 15%;
 }
 
 /* Hover slideshow */
@@ -1014,6 +1027,22 @@ img {
 }
 .card-body {
   padding: 18px 18px 18px;
+}
+.cards-grid .card-media {
+  flex-shrink: 0;
+}
+.cards-grid .card-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.cards-grid .card-body > .tag-row {
+  margin-bottom: 14px;
+}
+.cards-grid .card-body > .card-cta-wrap,
+.cards-grid .card-body > .btn {
+  margin-top: auto;
 }
 .card h3 {
   margin: 0 0 8px;
@@ -1902,6 +1931,7 @@ img {
 
 /* Responsive */
 @media (max-width: 920px) {
+  .cards-grid > .card,
   .cards-grid .card-stage {
     flex: 0 0 calc((100% - var(--cards-gap)) / 2);
     max-width: calc((100% - var(--cards-gap)) / 2);
@@ -1998,6 +2028,7 @@ img {
     margin-inline: auto;
     margin-top: 0;
   }
+  .cards-grid > .card,
   .cards-grid .card-stage {
     flex: 0 0 100%;
     max-width: 100%;

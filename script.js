@@ -1643,8 +1643,12 @@ const PROJECT_OVERLAYS = {
         src: "./images/ai-desk-robot-hero.png",
         alt: "Red 3D-printed arm with LED matrix head, servos and harness wiring, annotated A2 and A3",
       },
+      {
+        src: "./images/ai-desk-robot-prototype-1.png",
+        alt: "First prototype: red 3D-printed base, cardboard arm, and blue LED matrix face",
+        position: "85% center",
+      },
     ],
-    slideshow: false,
     buildVideos: [
       { label: "Prototype 1", url: "https://www.youtube.com/shorts/2TMexDI5K8g" },
       { label: "Prototype 2", url: "https://www.youtube.com/shorts/93z08uypJ_4" },
@@ -1671,10 +1675,6 @@ const PROJECT_OVERLAYS = {
     title: "Battery Pack Creation & Power Management",
     desc: "Hands-on experience building safe lithium-ion packs - BMS integration, insulation, mechanical retention, and verified connections - plus DC-DC converters to deliver stable rails for embedded and robotics projects.",
     images: [
-      {
-        src: "./images/battery-pack-hero.png",
-        alt: "2s2p 18650 pack feeding a DC-DC converter and BMS module",
-      },
       { src: "./images/battery-pack-2.png", alt: "Soldering and assembling 18650 cells into a taped pack" },
       { src: "./images/battery-pack-3.png", alt: "2s2p pack with BMS board and heavy-gauge power wiring" },
       { src: "./images/battery-pack-4.png", alt: "18650 cells beside a high-current DC-DC step-down converter" },
@@ -1757,6 +1757,7 @@ function setupProjectOverlays() {
         const imgEl = document.createElement("img");
         imgEl.src = img.src;
         imgEl.alt = img.alt || data.title;
+        if (img.position) imgEl.style.objectPosition = img.position;
         slide.appendChild(imgEl);
         slidesContainer.appendChild(slide);
       });

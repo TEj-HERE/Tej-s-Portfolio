@@ -208,7 +208,9 @@
 
     document.querySelectorAll(".card-stage").forEach((stage, index) => {
       const fromLeft = index % 2 === 0;
-      const rotY = (fromLeft ? -1 : 1) * startRotY;
+      // Project cards move as one row and settle early so the grid stays aligned.
+      const inGrid = !!stage.closest(".cards-grid");
+      const rotY = inGrid ? 0 : (fromLeft ? -1 : 1) * startRotY;
       gsap.set(stage, {
         transformPerspective: 1200,
         transformStyle: "preserve-3d",
@@ -226,9 +228,9 @@
         ease: "none",
         scrollTrigger: {
           trigger: stage,
-          start: "top 92%",
-          end: "top 48%",
-          scrub: 1.45,
+          start: inGrid ? "top 100%" : "top 92%",
+          end: inGrid ? "top 82%" : "top 48%",
+          scrub: inGrid ? 0.4 : 1.45,
           onUpdate: (self) => {
             const flat = self.progress > 0.82;
             stage.classList.toggle("is-flat", flat);

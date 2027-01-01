@@ -131,12 +131,203 @@
     return wrap;
   }
 
+  const PCB_MASK = 0x111318;
+  const PCB_GOLD = 0xd4af37;
+
   function solid(color, metal, rough) {
     return new THREE.MeshStandardMaterial({
       color,
       metalness: metal,
       roughness: rough,
     });
+  }
+
+  function goldMaterial() {
+    const mat = solid(PCB_GOLD, 0.9, 0.26);
+    mat.emissive = new THREE.Color(PCB_GOLD);
+    mat.emissiveIntensity = 0.03;
+    mat.envMapIntensity = 1.0;
+    return mat;
+  }
+
+  // Studio softboxes baked into an environment map so metal and glossy parts reflect.
+  function makeStudioEnv(renderer) {
+    const studio = new THREE.Scene();
+    const room = new THREE.Mesh(
+      new THREE.BoxGeometry(20, 20, 20),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(0.05, 0.055, 0.065), side: THREE.BackSide })
+    );
+    studio.add(room);
+    const panel = (w, h, x, y, z, power, tint) => {
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, h),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(tint || 0xffffff).multiplyScalar(power), side: THREE.DoubleSide })
+      );
+      mesh.position.set(x, y, z);
+      mesh.lookAt(0, 0, 0);
+      studio.add(mesh);
+    };
+    panel(7, 3, -4, 9, 2, 2.6);
+    panel(8, 0.8, 3, 7, -7, 6);
+    panel(1.4, 9, -9, 3, 1, 5, 0xdbe8ff);
+    panel(1.4, 9, 9, 3, -1, 5, 0xfff0dc);
+    panel(12, 2, 0, 1.5, 9, 1.6);
+    panel(12, 6, 0, -9, 0, 0.5);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const target = pmrem.fromScene(studio, 0.02);
+    pmrem.dispose();
+    return target.texture;
+  }
+
+  // Routed-looking traces for the personal board, which ships without a layout image.
+  function makeRoutedTraces(aspect) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 560;
+    canvas.height = Math.round(560 / aspect);
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = "#fff";
+    ctx.fillStyle = "#fff";
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    let seed = 7;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+    const W = canvas.width;
+    const H = canvas.height;
+    for (let bus = 0; bus < 16; bus++) {
+      const count = 3 + Math.floor(rand() * 5);
+      const x0 = 30 + rand() * (W - 120);
+      const y0 = 40 + rand() * (H - 80);
+      const dirX = x0 > W / 2 ? -1 : 1;
+      const dirY = y0 > H / 2 ? -1 : 1;
+      const run1 = 30 + rand() * 90;
+      const diag = 20 + rand() * 50;
+      const run2 = 40 + rand() * 140;
+      const vertical = bus % 2 === 0;
+      ctx.lineWidth = bus % 5 === 0 ? 4 : 2;
+      for (let i = 0; i < count; i++) {
+        const o = i * 8;
+        const pts = [
+          [0, o],
+          [run1 - o * 0.41, o],
+          [run1 - o * 0.41 + diag, o + diag],
+          [run1 - o * 0.41 + diag + run2 + rand() * 20, o + diag],
+        ].map(([u, v]) => (vertical ? [x0 + v * dirX, y0 + u * dirY] : [x0 + u * dirX, y0 + v * dirY]));
+        ctx.beginPath();
+        pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        ctx.stroke();
+        [pts[0], pts[3]].forEach(([x, y]) => {
+          ctx.beginPath();
+          ctx.arc(x, y, 3.4, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  // Matte black solder mask with inlaid gold traces and a polished board edge.
+  function makeBoardMaterial(box, traceMap, cornerRadius) {
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: PCB_MASK,
+      metalness: 0,
+      roughness: 0.62,
+      specularIntensity: 0.35,
+      envMapIntensity: 0.9,
+      side: THREE.DoubleSide,
+    });
+    const uniforms = {
+      uTrace: { value: traceMap },
+      uGold: { value: new THREE.Color(PCB_GOLD) },
+      uBox: { value: new THREE.Vector4(box.min.x, box.min.y, box.max.x - box.min.x, box.max.y - box.min.y) },
+      uCorner: { value: cornerRadius },
+    };
+    mat.userData.uniforms = uniforms;
+    mat.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, uniforms);
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying vec3 vPcbPos;\nvarying vec3 vPcbNrm;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPcbPos = position;\nvPcbNrm = normal;");
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          "#include <common>",
+          "#include <common>\nvarying vec3 vPcbPos;\nvarying vec3 vPcbNrm;\nuniform sampler2D uTrace;\nuniform vec3 uGold;\nuniform vec4 uBox;\nuniform float uCorner;"
+        )
+        .replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+          vec2 pcbUv = (vPcbPos.xy - uBox.xy) / uBox.zw;
+          float pcbFace = smoothstep(0.6, 0.9, abs(normalize(vPcbNrm).z));
+          float pcbTop = pcbFace * step(-0.1, vPcbPos.z);
+          float pcbTrace = texture2D(uTrace, pcbUv).r * pcbTop;
+          vec2 pcbHalf = uBox.zw * 0.5;
+          vec2 pcbQ = abs(vPcbPos.xy - uBox.xy - pcbHalf) - (pcbHalf - uCorner);
+          float pcbInset = -(length(max(pcbQ, 0.0)) + min(max(pcbQ.x, pcbQ.y), 0.0) - uCorner);
+          float pcbEdge = 1.0 - pcbFace;
+          float pcbBevel = (1.0 - smoothstep(0.1, 0.4, pcbInset)) * pcbFace;
+          diffuseColor.rgb = mix(diffuseColor.rgb, uGold * 0.6, pcbTrace * 0.7);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.21, 0.24), max(pcbEdge, pcbBevel * 0.8));`
+        )
+        .replace(
+          "#include <roughnessmap_fragment>",
+          "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.34, pcbTrace);\nroughnessFactor = mix(roughnessFactor, 0.22, max(pcbEdge, pcbBevel));"
+        )
+        .replace(
+          "#include <metalnessmap_fragment>",
+          "#include <metalnessmap_fragment>\nmetalnessFactor = max(pcbTrace * 0.75, max(pcbEdge, pcbBevel) * 0.6);"
+        )
+        .replace(
+          "#include <emissivemap_fragment>",
+          "#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGold * pcbTrace * 0.07 + vec3(0.55, 0.62, 0.75) * (pcbBevel * 0.22 + pcbEdge * 0.04);"
+        );
+    };
+    return mat;
+  }
+
+  // Grazing-angle sheen keeps dark component bodies readable on the black mask.
+  function addSheen(mat, strength) {
+    mat.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <emissivemap_fragment>",
+        `#include <emissivemap_fragment>
+        float sheen = pow(1.0 - saturate(dot(normalize(normal), normalize(vViewPosition))), 3.0);
+        totalEmissiveRadiance += vec3(0.7, 0.78, 0.95) * sheen * ${strength.toFixed(3)};`
+      );
+    };
+    mat.customProgramCacheKey = () => "sheen" + strength;
+    return mat;
+  }
+
+  function splitGeometry(geometry, keep) {
+    const pos = geometry.attributes.position.array;
+    const nrm = geometry.attributes.normal.array;
+    const idx = geometry.index ? geometry.index.array : null;
+    const count = idx ? idx.length : pos.length / 3;
+    const a = [];
+    const b = [];
+    for (let i = 0; i < count; i += 3) {
+      const t = idx ? [idx[i], idx[i + 1], idx[i + 2]] : [i, i + 1, i + 2];
+      const z0 = pos[t[0] * 3 + 2];
+      const z1 = pos[t[1] * 3 + 2];
+      const z2 = pos[t[2] * 3 + 2];
+      (keep(Math.min(z0, z1, z2), Math.max(z0, z1, z2)) ? a : b).push(t[0], t[1], t[2]);
+    }
+    const build = (list) => {
+      if (!list.length) return null;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      g.setAttribute("normal", new THREE.BufferAttribute(nrm, 3));
+      g.setIndex(list);
+      g.computeBoundingBox();
+      return g;
+    };
+    return [build(a), build(b)];
   }
 
   function addBox(group, w, h, d, material, x, y, z) {
@@ -152,7 +343,7 @@
     const chip = solid(0x1a1d1c, 0.18, 0.42);
     const metal = solid(0xc5ccd2, 0.72, 0.28);
     const plastic = solid(0x1c1c1c, 0.08, 0.55);
-    const gold = solid(0xd4b15a, 0.55, 0.32);
+    const gold = solid(0xb4bac2, 0.85, 0.26);
     const white = solid(0xf4f1ea, 0.04, 0.48);
     addBox(pi, 32, 62, 1.5, pcb, 0, 0, 0);
     addBox(pi, 10.4, 10.4, 1.3, chip, -2.4, 3.2, 1.35);
@@ -216,16 +407,16 @@
   }
 
   function dressPersonalBoard(root) {
-    const pad = solid(0xd7b15c, 0.62, 0.3);
-    const body = solid(0x1c2124, 0.16, 0.42);
-    const ceramic = solid(0xc4b48a, 0.08, 0.5);
-    const copper = solid(0xb87333, 0.45, 0.38);
-    const silver = solid(0xd5dbe0, 0.55, 0.32);
-    const white = solid(0xe7e2d6, 0.06, 0.48);
-    const plastic = solid(0x17191b, 0.08, 0.55);
-    const gold = solid(0xd4b15a, 0.62, 0.3);
-    const blue = solid(0x1d4f8c, 0.12, 0.46);
-    const can = solid(0x2c3338, 0.35, 0.4);
+    const pad = goldMaterial();
+    const body = addSheen(solid(0x2a2e35, 0.25, 0.28), 0.12);
+    const ceramic = solid(0x8f959e, 0.2, 0.3);
+    const copper = solid(0x8a7226, 0.8, 0.34);
+    const silver = solid(0xd5dbe0, 0.9, 0.22);
+    const white = solid(0xe7e2d6, 0.06, 0.32);
+    const plastic = addSheen(solid(0x24272c, 0.2, 0.3), 0.12);
+    const gold = solid(0xb4bac2, 0.85, 0.26);
+    const blue = solid(0x1d4f8c, 0.2, 0.3);
+    const can = solid(0x4a525a, 0.8, 0.26);
 
     const sites = [
       [116, 43.5], [123, 43.5], [130, 43.5], [137.2, 46.2],
@@ -306,7 +497,37 @@
     { text: "Screw Terminal", x: 64.0, y: 70.8, z: 5.0, side: 1, dy: -8, narrow: false },
   ];
 
-  function makeLayer(texture) {
+  // Recolor the CAD layer renders to match the black and gold board.
+  function tintLayer(mat, kind) {
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uGold = { value: new THREE.Color(PCB_GOLD) };
+      shader.uniforms.uMask = { value: new THREE.Color(PCB_MASK) };
+      const body =
+        kind === "gnd"
+          ? `float pour = clamp(src.g / 0.08, 0.0, 1.4);
+             float padAmt = smoothstep(0.15, 0.5, src.r);
+             vec3 base = uMask * (0.8 + pour * 2.2);
+             diffuseColor.rgb = mix(base, uGold, padAmt);`
+          : `float topCu = smoothstep(0.1, 0.6, src.r - max(src.g, src.b));
+             float botCu = smoothstep(0.1, 0.6, src.b - max(src.r, src.g));
+             float silk = smoothstep(0.25, 0.6, src.g - src.b);
+             float keep = smoothstep(0.2, 0.6, min(src.g, src.b) - src.r);
+             float mech = smoothstep(0.15, 0.5, min(src.r, src.b) - src.g);
+             vec3 col = uMask * (1.4 + clamp(src.g * 30.0, 0.0, 1.0));
+             col = mix(col, uGold * 0.32, botCu);
+             col = mix(col, vec3(0.12, 0.13, 0.16), mech);
+             col = mix(col, vec3(0.22, 0.25, 0.3), keep);
+             col = mix(col, vec3(0.72, 0.74, 0.78), silk);
+             col = mix(col, uGold, topCu);
+             diffuseColor.rgb = col;`;
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform vec3 uGold;\nuniform vec3 uMask;")
+        .replace("#include <map_fragment>", `#include <map_fragment>\nvec3 src = diffuseColor.rgb;\n${body}`);
+    };
+    mat.customProgramCacheKey = () => "layer" + kind;
+  }
+
+  function makeLayer(texture, kind) {
     const image = texture.image || {};
     const aspect = (image.width || 3) / (image.height || 4);
     const h = isNarrow() ? 3.15 : 3.85;
@@ -322,6 +543,7 @@
         toneMapped: false,
       })
     );
+    tintLayer(mesh.material, kind);
     mesh.rotation.x = -Math.PI / 2;
     return mesh;
   }
@@ -380,18 +602,26 @@
     const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 80);
     camera.position.set(0, 4.4, 7.4);
 
-    scene.add(new THREE.HemisphereLight(0xf2fff6, 0x2f6a45, 1.55));
-    scene.add(new THREE.AmbientLight(0xd7f5e4, 0.42));
-    const key = new THREE.DirectionalLight(0xffffff, 1.85);
-    key.position.set(1.2, 8.4, 4.2);
+    scene.environment = makeStudioEnv(renderer);
+
+    scene.add(new THREE.HemisphereLight(0xeef3ff, 0x1a1c22, 0.5));
+    const key = new THREE.DirectionalLight(0xfff6ea, 2.0);
+    key.position.set(-3.5, 8, 3.5);
     scene.add(key);
+    // Back light sits near the mirror angle of the camera to catch crisp highlights.
+    const back = new THREE.DirectionalLight(0xdfeaff, 1.8);
+    back.position.set(4.5, 5, -6);
+    scene.add(back);
+    const edge = new THREE.DirectionalLight(0xffffff, 1.1);
+    edge.position.set(7, 1.2, 3);
+    scene.add(edge);
     const fill = new THREE.PointLight(0x10b981, 1.2, 26, 1.5);
     fill.position.set(-3.2, 1.4, 4.2);
     scene.add(fill);
-    const rim = new THREE.PointLight(0x38bdf8, 0.7, 22, 1.7);
-    rim.position.set(4.2, -1.2, 3.2);
+    const rim = new THREE.PointLight(0x9cc8ff, 3, 22, 1.5);
+    rim.position.set(4.2, 0.6, 3.6);
     scene.add(rim);
-    const underside = new THREE.DirectionalLight(0xb7ffd4, 0.72);
+    const underside = new THREE.DirectionalLight(0xc8d4ff, 0.5);
     underside.position.set(0.4, -5.2, 2.6);
     scene.add(underside);
 
@@ -547,7 +777,10 @@
       return new Ctor(bin.buffer, bin.byteOffset + byteOffset, count);
     }
 
-    function loadGlb(url, finish) {
+    const blankTrace = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
+    blankTrace.needsUpdate = true;
+
+    function loadGlb(url, isTeam) {
       return fetch(url)
         .then((res) => {
           if (!res.ok) throw new Error("GLB " + res.status);
@@ -580,28 +813,59 @@
               const pbr = matDef.pbrMetallicRoughness || {};
               const color = pbr.baseColorFactor || [0.6, 0.6, 0.6, 1];
               const isSoldermask =
-                color[0] < 0.05 && color[1] > 0.12 && color[1] < 0.28 && color[2] < 0.08;
+                prim.material === 0 && color[0] < 0.05 && color[1] > 0.12 && color[1] < 0.28 && color[2] < 0.08;
               if (isSoldermask) {
                 const flat = geometry.index ? geometry.toNonIndexed() : geometry.clone();
                 flat.computeVertexNormals();
                 geometry.copy(flat);
+                geometry.computeBoundingBox();
+                const box = geometry.boundingBox;
+                const aspect = (box.max.x - box.min.x) / (box.max.y - box.min.y);
+                const board = makeBoardMaterial(box, isTeam ? blankTrace : makeRoutedTraces(aspect), isTeam ? 5 : 1.5);
+                if (isTeam) {
+                  loadTexture("./images/hero-pcb-trace-mask.png")
+                    .then((tex) => {
+                      tex.colorSpace = THREE.NoColorSpace;
+                      board.userData.uniforms.uTrace.value = tex;
+                    })
+                    .catch(() => {});
+                }
+                root.add(new THREE.Mesh(geometry, board));
+                return;
               }
-              const matte = finish === "matte";
-              const vivid = finish === "vivid";
+
+              const metal = pbr.metallicFactor == null ? 0.18 : pbr.metallicFactor;
+              const isGold = Math.abs(metal - 0.2) < 0.01 || Math.abs(metal - 0.45) < 0.01;
+              let bodyGeo = geometry;
+              if (metal > 0.8 || isGold) {
+                // Flat metal on the board surface is exposed pads; plate those gold.
+                const [pads, rest] = splitGeometry(geometry, (lo, hi) => (lo > -0.05 && hi < 0.12) || (hi < -1.55 && lo > -1.75));
+                if (pads) root.add(new THREE.Mesh(pads, goldMaterial()));
+                if (!rest) return;
+                bodyGeo = rest;
+              }
+              if (isGold) {
+                const isCap = metal > 0.4;
+                root.add(new THREE.Mesh(bodyGeo, isCap ? solid(0x9aa1ab, 0.85, 0.3) : solid(0x5c626c, 0.8, 0.32)));
+                return;
+              }
+              const tint = new THREE.Color().setRGB(color[0], color[1], color[2], THREE.SRGBColorSpace);
+              const isYellow = color[0] > 0.6 && color[1] > 0.3 && color[0] - color[2] > 0.4 && color[1] > color[0] * 0.4;
+              if (isYellow) {
+                root.add(new THREE.Mesh(bodyGeo, solid(0x8d939c, 0.75, 0.3)));
+                return;
+              }
+              const dark = Math.max(color[0], color[1], color[2]) < 0.25;
+              if (dark) tint.lerp(new THREE.Color(0x30343c), 0.5);
+              else if (metal <= 0.8) tint.multiplyScalar(0.8);
               const material = new THREE.MeshStandardMaterial({
-                color: new THREE.Color().setRGB(
-                  isSoldermask ? (vivid ? 0.12 : 0.09) : color[0],
-                  isSoldermask ? (vivid ? 0.52 : matte ? 0.42 : 0.48) : color[1],
-                  isSoldermask ? (vivid ? 0.2 : 0.16) : color[2],
-                  THREE.SRGBColorSpace
-                ),
-                metalness: isSoldermask ? (matte ? 0.02 : 0.05) : pbr.metallicFactor == null ? 0.18 : pbr.metallicFactor,
-                roughness: isSoldermask ? (matte ? 0.9 : vivid ? 0.5 : 0.34) : pbr.roughnessFactor == null ? 0.48 : pbr.roughnessFactor,
-                emissive: new THREE.Color(isSoldermask ? (matte ? 0x0d4a24 : 0x146b32) : 0x000000),
-                emissiveIntensity: isSoldermask ? (matte ? 0.05 : vivid ? 0.28 : 0.42) : 0,
-                side: isSoldermask ? THREE.DoubleSide : THREE.FrontSide,
+                color: tint,
+                metalness: metal > 0.8 ? 0.95 : dark ? 0.25 : 0.12,
+                roughness: metal > 0.8 ? 0.2 : dark ? 0.28 : 0.3,
+                envMapIntensity: 1.1,
               });
-              root.add(new THREE.Mesh(geometry, material));
+              if (dark) addSheen(material, 0.12);
+              root.add(new THREE.Mesh(bodyGeo, material));
             });
           });
           return { scene: root };
@@ -614,8 +878,8 @@
       loadTexture("./images/hero-pcb-traces.png"),
     ]).then(([gndTex, traceTex]) => {
       const stack = new THREE.Group();
-      const gnd = makeLayer(gndTex);
-      const traces = makeLayer(traceTex);
+      const gnd = makeLayer(gndTex, "gnd");
+      const traces = makeLayer(traceTex, "traces");
       gnd.material.opacity = 0;
       traces.material.opacity = 0;
       gnd.visible = false;
@@ -633,7 +897,7 @@
     BEATS.forEach((beat, index) => {
       const slot = items[index];
       if (beat.kind === "pcb") {
-        loadGlb(beat.src, index === 0 ? "matte" : "vivid")
+        loadGlb(beat.src, index === 0)
           .then((gltf) => {
             const fit = new THREE.Box3().setFromObject(gltf.scene);
             if (index !== 0) dressPersonalBoard(gltf.scene);
